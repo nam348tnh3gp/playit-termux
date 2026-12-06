@@ -1,0 +1,37 @@
+name: Build playit for Termux
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl unzip dpkg-dev build-essential pkg-config libssl-dev
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android,i686-linux-android
+
+      - name: Run build.sh
+        run: bash ./build.sh
+
+      - name: Run package-debs.sh
+        run: bash ./package-debs.sh
+
+      - name: Upload deb packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: playit-termux-debs
+          path: target/debs/*.deb
+          retention-days: 7
