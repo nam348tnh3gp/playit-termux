@@ -9,19 +9,42 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_NDK_HOME: ${{ github.workspace }}/android-ndk-r27c
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install dependencies
+      - name: Install all required system tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y curl unzip dpkg-dev build-essential pkg-config libssl-dev
+          sudo apt-get install -y \
+            curl \
+            wget \
+            unzip \
+            git \
+            dpkg-dev \
+            build-essential \
+            pkg-config \
+            libssl-dev \
+            ca-certificates \
+            clang \
+            cmake \
+            ninja-build \
+            python3
 
-      - name: Setup Rust
+      - name: Setup Rust with Android targets
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android,i686-linux-android
+
+      - name: Download and setup Android NDK r27c
+        run: |
+          curl -L -o ndk.zip "https://dl.google.com/android/repository/android-ndk-r27c-linux.zip"
+          unzip -q ndk.zip
+          rm ndk.zip
+          echo "NDK ready at $ANDROID_NDK_HOME"
+          ls "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/" | head -10
 
       - name: Run build.sh
         run: bash ./build.sh
@@ -34,4 +57,4 @@ jobs:
         with:
           name: playit-termux-debs
           path: target/debs/*.deb
-          retention-days: 7
+          retention-days: 14
