@@ -46,42 +46,27 @@ export PATH="$NDK_BIN:$PATH"
 # Rust targets
 rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android
 
-# Cargo config for linkers (use API 21)
-mkdir -p .cargo
-cat > .cargo/config.toml << CARGO_CFG
-[target.aarch64-linux-android]
-linker = "$NDK_BIN/aarch64-linux-android21-clang"
-ar = "$NDK_BIN/llvm-ar"
-
-[target.armv7-linux-androideabi]
-linker = "$NDK_BIN/armv7a-linux-androideabi21-clang"
-ar = "$NDK_BIN/llvm-ar"
-
-[target.x86_64-linux-android]
-linker = "$NDK_BIN/x86_64-linux-android21-clang"
-ar = "$NDK_BIN/llvm-ar"
-
-[target.i686-linux-android]
-linker = "$NDK_BIN/i686-linux-android21-clang"
-ar = "$NDK_BIN/llvm-ar"
-CARGO_CFG
-
-# Export CC/AR for crates that use cc-rs (ring, etc.)
-export CC_aarch64_linux_android="$NDK_BIN/aarch64-linux-android21-clang"
-export AR_aarch64_linux_android="$NDK_BIN/llvm-ar"
-export CXX_aarch64_linux_android="$NDK_BIN/aarch64-linux-android21-clang++"
-
-export CC_armv7_linux_androideabi="$NDK_BIN/armv7a-linux-androideabi21-clang"
-export AR_armv7_linux_androideabi="$NDK_BIN/llvm-ar"
-export CXX_armv7_linux_androideabi="$NDK_BIN/armv7a-linux-androideabi21-clang++"
-
-export CC_x86_64_linux_android="$NDK_BIN/x86_64-linux-android21-clang"
-export AR_x86_64_linux_android="$NDK_BIN/llvm-ar"
-export CXX_x86_64_linux_android="$NDK_BIN/x86_64-linux-android21-clang++"
-
-export CC_i686_linux_android="$NDK_BIN/i686-linux-android21-clang"
-export AR_i686_linux_android="$NDK_BIN/llvm-ar"
-export CXX_i686_linux_android="$NDK_BIN/i686-linux-android21-clang++"
+# Linkers via env vars. These override ANY .cargo/config(.toml) in the repo.
+# (playit-agent ships its own .cargo/config, which cargo prefers over
+# config.toml, so the old generated config.toml was silently ignored and
+# cargo fell back to host `cc` -> "unable to find library -llog/-lunwind".)
+rm -f .cargo/config.toml
+API=21
+declare -A TRIPLE_CLANG=(
+  [aarch64_linux_android]="aarch64-linux-android${API}-clang"
+  [armv7_linux_androideabi]="armv7a-linux-androideabi${API}-clang"
+  [x86_64_linux_android]="x86_64-linux-android${API}-clang"
+  [i686_linux_android]="i686-linux-android${API}-clang"
+)
+for T in "${!TRIPLE_CLANG[@]}"; do
+  CLANG="$NDK_BIN/${TRIPLE_CLANG[$T]}"
+  [[ -x "$CLANG" ]] || { echo "Missing NDK clang: $CLANG"; exit 1; }
+  UP="$(echo "$T" | tr '[:lower:]' '[:upper:]')"
+  export "CARGO_TARGET_${UP}_LINKER=$CLANG"
+  export "CC_${T}=$CLANG"
+  export "CXX_${T}=${CLANG}++"
+  export "AR_${T}=$NDK_BIN/llvm-ar"
+done
 
 declare -A TARGETS=(
   [aarch64]="aarch64-linux-android"
