@@ -40,28 +40,48 @@ fi
 export ANDROID_NDK_HOME
 echo "NDK: $ANDROID_NDK_HOME"
 
+NDK_BIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+export PATH="$NDK_BIN:$PATH"
+
 # Rust targets
 rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android
 
-# Cargo config for linkers
+# Cargo config for linkers (use API 21)
 mkdir -p .cargo
 cat > .cargo/config.toml << CARGO_CFG
 [target.aarch64-linux-android]
-linker = "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android21-clang"
-ar = "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar"
+linker = "$NDK_BIN/aarch64-linux-android21-clang"
+ar = "$NDK_BIN/llvm-ar"
 
 [target.armv7-linux-androideabi]
-linker = "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/armv7a-linux-androideabi21-clang"
-ar = "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar"
+linker = "$NDK_BIN/armv7a-linux-androideabi21-clang"
+ar = "$NDK_BIN/llvm-ar"
 
 [target.x86_64-linux-android]
-linker = "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/x86_64-linux-android21-clang"
-ar = "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar"
+linker = "$NDK_BIN/x86_64-linux-android21-clang"
+ar = "$NDK_BIN/llvm-ar"
 
 [target.i686-linux-android]
-linker = "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/i686-linux-android21-clang"
-ar = "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar"
+linker = "$NDK_BIN/i686-linux-android21-clang"
+ar = "$NDK_BIN/llvm-ar"
 CARGO_CFG
+
+# Export CC/AR for crates that use cc-rs (ring, etc.)
+export CC_aarch64_linux_android="$NDK_BIN/aarch64-linux-android21-clang"
+export AR_aarch64_linux_android="$NDK_BIN/llvm-ar"
+export CXX_aarch64_linux_android="$NDK_BIN/aarch64-linux-android21-clang++"
+
+export CC_armv7_linux_androideabi="$NDK_BIN/armv7a-linux-androideabi21-clang"
+export AR_armv7_linux_androideabi="$NDK_BIN/llvm-ar"
+export CXX_armv7_linux_androideabi="$NDK_BIN/armv7a-linux-androideabi21-clang++"
+
+export CC_x86_64_linux_android="$NDK_BIN/x86_64-linux-android21-clang"
+export AR_x86_64_linux_android="$NDK_BIN/llvm-ar"
+export CXX_x86_64_linux_android="$NDK_BIN/x86_64-linux-android21-clang++"
+
+export CC_i686_linux_android="$NDK_BIN/i686-linux-android21-clang"
+export AR_i686_linux_android="$NDK_BIN/llvm-ar"
+export CXX_i686_linux_android="$NDK_BIN/i686-linux-android21-clang++"
 
 declare -A TARGETS=(
   [aarch64]="aarch64-linux-android"
