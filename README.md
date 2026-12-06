@@ -26,26 +26,24 @@ pkg install ./playit_<version>_aarch64.deb
 
 ## Usage
 
-`playitd` runs the tunnels and `playit-cli` is the control panel. Using explicit paths keeps everything inside Termux:
-
-```bash
-mkdir -p ~/.config/playit_gg
-```
+`playitd` runs the tunnels and `playit-cli` is the control panel. No manual setup is needed: `playitd` creates its config directory and uses its default secret and socket paths (`~/.config/playit_gg/playit.toml`) automatically.
 
 **Start the daemon** (foreground, press `Ctrl+C` to stop the tunnel):
 
 ```bash
 termux-wake-lock
-playitd --secret-path ~/.config/playit_gg/playit.toml --socket-path $PREFIX/tmp/playitd.sock
+playitd
 ```
+
+On the first run you will see `Waiting for frontend secret provisioning over IPC`. This is normal: the daemon is waiting for you to link it to your playit.gg account.
 
 **Open the CLI** in a second Termux session:
 
 ```bash
-playit-cli --socket-path $PREFIX/tmp/playitd.sock
+playit-cli
 ```
 
-On first run the CLI shows a **claim link**. Open it in a browser, log in to playit.gg and approve the agent. Then create a tunnel on the playit.gg dashboard and share the public address it gives you. The secret is saved to the file above, so you only claim once.
+The CLI shows a **claim link**. Open it in a browser, log in to playit.gg and approve the agent. Then create a tunnel on the playit.gg dashboard and share the public address it gives you. The secret is saved automatically, so you only claim once and later runs start straight away.
 
 Use `playit-cli -s` to print logs to stdout instead of the TUI.
 
@@ -53,7 +51,7 @@ Use `playit-cli -s` to print logs to stdout instead of the TUI.
 
 ```bash
 termux-wake-lock
-nohup playitd --secret-path ~/.config/playit_gg/playit.toml --socket-path $PREFIX/tmp/playitd.sock > ~/playitd.log 2>&1 &
+nohup playitd > ~/playitd.log 2>&1 &
 ```
 
 Closing `playit-cli` does not stop the tunnel, because it lives in `playitd`.
@@ -70,8 +68,17 @@ termux-wake-unlock
 Add to `~/.bashrc`:
 
 ```bash
-alias pon='termux-wake-lock; nohup playitd --secret-path ~/.config/playit_gg/playit.toml --socket-path $PREFIX/tmp/playitd.sock > ~/playitd.log 2>&1 &'
+alias pon='termux-wake-lock; nohup playitd > ~/playitd.log 2>&1 &'
 alias poff='pkill playitd; termux-wake-unlock'
+```
+
+### Custom paths (optional)
+
+Only needed if the defaults do not work on your device. Pass the same values to both commands:
+
+```bash
+playitd --secret-path ~/.config/playit_gg/playit.toml --socket-path $PREFIX/tmp/playitd.sock
+playit-cli --socket-path $PREFIX/tmp/playitd.sock
 ```
 
 ### Tips
@@ -106,8 +113,8 @@ PLAYIT_DEB_VERSION=2.1.0 bash ./package-debs.sh
 
 | Problem | Fix |
 |---|---|
-| Stuck on "Waiting for frontend secret provisioning over IPC" | Run `playit-cli` with the same `--socket-path` as `playitd` and complete the claim |
-| Socket or permission errors | Pass `--socket-path $PREFIX/tmp/playitd.sock` to both commands |
+| `Waiting for frontend secret provisioning over IPC` | Normal on first run. Open `playit-cli` in another session and complete the claim link |
+| Socket or permission errors | Use the custom paths shown in "Custom paths" for both commands |
 | Tunnel dies when the app is closed | Use `termux-wake-lock`, disable battery optimization, or run inside `tmux` |
 | Linker errors such as `unable to find library -llog` during build | Make sure you use the current `build.sh` (NDK linkers via env vars) |
 
