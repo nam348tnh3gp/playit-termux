@@ -21,7 +21,7 @@ Supported architectures: `aarch64`, `arm`, `x86_64`, `i686`.
 2. Install it in Termux:
 
 ```bash
-pkg install ./playit_2.1.0_aarch64.deb
+pkg install ./playit_<version>_aarch64.deb
 ```
 
 ## Usage
@@ -89,10 +89,11 @@ bash ./build.sh          # clones playit-agent, downloads NDK r27c, builds all 4
 bash ./package-debs.sh   # creates target/debs/playit_<version>_<arch>.deb
 ```
 
-Optional: build a specific upstream tag or branch.
+By default the latest upstream release tag is built and the `.deb` is named after it (for example `playit_2.1.1_aarch64.deb`). To build a specific upstream tag or override the package version:
 
 ```bash
 PLAYIT_VERSION=v2.1.0 bash ./build.sh
+PLAYIT_DEB_VERSION=2.1.0 bash ./package-debs.sh
 ```
 
 ### How the build works

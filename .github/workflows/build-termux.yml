@@ -47,6 +47,8 @@ jobs:
           ls "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/" | head -10
 
       - name: Run build.sh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash ./build.sh
 
       - name: Run package-debs.sh

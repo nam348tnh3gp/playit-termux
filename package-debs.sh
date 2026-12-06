@@ -5,7 +5,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
-VERSION="2.1.0"
+VERSION="${PLAYIT_DEB_VERSION:-$(cat target/version 2>/dev/null || echo 2.1.0)}"
+echo "Package version: $VERSION"
 OUTDIR="target/android-termux"
 DEBDIR="target/debs"
 mkdir -p "$DEBDIR"

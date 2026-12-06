@@ -8,21 +8,37 @@ SRC_DIR="playit-agent"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
+echo "=== Resolving playit-agent version ==="
+# Tag to build: $PLAYIT_VERSION if set, otherwise the latest GitHub release.
+TAG="${PLAYIT_VERSION:-}"
+if [[ -z "$TAG" ]]; then
+  AUTH=()
+  [[ -n "${GITHUB_TOKEN:-}" ]] && AUTH=(-H "Authorization: Bearer $GITHUB_TOKEN")
+  TAG=$(curl -fsSL "${AUTH[@]}" \
+    "https://api.github.com/repos/playit-cloud/playit-agent/releases/latest" 2>/dev/null \
+    | python3 -c 'import sys,json; print(json.load(sys.stdin)["tag_name"])' 2>/dev/null || true)
+fi
+if [[ -n "$TAG" ]]; then
+  echo "Using release tag: $TAG"
+else
+  echo "WARNING: could not get latest release tag, building default branch"
+fi
+
 echo "=== Cloning / updating playit-agent ==="
 if [[ -d "$SRC_DIR/.git" ]]; then
-  echo "Existing clone found, pulling latest..."
-  git -C "$SRC_DIR" pull --ff-only
+  echo "Existing clone found, updating..."
+  git -C "$SRC_DIR" fetch --tags --force origin
+  [[ -n "$TAG" ]] && git -C "$SRC_DIR" checkout -f "$TAG"
 else
   echo "Cloning $REPO_URL ..."
-  git clone --depth 1 "$REPO_URL" "$SRC_DIR"
+  if [[ -n "$TAG" ]]; then
+    git clone --depth 1 --branch "$TAG" "$REPO_URL" "$SRC_DIR"
+  else
+    git clone --depth 1 "$REPO_URL" "$SRC_DIR"
+  fi
 fi
 
 cd "$SRC_DIR"
-
-# Optional: checkout specific tag/branch if set
-if [[ -n "${PLAYIT_VERSION:-}" ]]; then
-  git checkout "$PLAYIT_VERSION"
-fi
 
 echo "=== Setting up Android cross-compile ==="
 # Android NDK
@@ -75,9 +91,24 @@ declare -A TARGETS=(
   [i686]="i686-linux-android"
 )
 
-VERSION=$(grep -m1 '^version' Cargo.toml | sed 's/.*"\(.*\)".*/\1/' || echo "2.1.0")
+# .deb version: $PLAYIT_DEB_VERSION override -> release tag (v stripped)
+# -> Cargo version of playitd -> 2.1.0
+VERSION="${PLAYIT_DEB_VERSION:-${TAG#v}}"
+if [[ -z "$VERSION" ]]; then
+  VERSION=$(cargo metadata --no-deps --format-version 1 2>/dev/null | python3 -c '
+import sys, json
+pk = json.load(sys.stdin)["packages"]
+for n in ("playitd", "playit-cli"):
+    for p in pk:
+        if p["name"] == n:
+            print(p["version"]); sys.exit(0)
+' 2>/dev/null || true)
+fi
+VERSION="${VERSION:-2.1.0}"
+echo "Package version: $VERSION"
 OUTDIR="../target/android-termux"
 mkdir -p "$OUTDIR"
+echo "$VERSION" > ../target/version
 
 for ARCH in "${!TARGETS[@]}"; do
   TARGET="${TARGETS[$ARCH]}"
