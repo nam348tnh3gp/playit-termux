@@ -60,3 +60,34 @@ jobs:
           name: playit-termux-debs
           path: target/debs/*.deb
           retention-days: 14
+
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [aarch64, arm, i686, x86_64]
+    steps:
+      - name: Download deb packages
+        uses: actions/download-artifact@v4
+        with:
+          name: playit-termux-debs
+          path: debs
+
+      - name: Enable QEMU for arm / aarch64 containers
+        run: docker run --rm --privileged aptman/qus -s -- -p aarch64 arm
+
+      - name: Install and smoke-test in Termux container
+        run: |
+          chmod -R a+rX debs
+          docker run --rm --privileged \
+            -v "$PWD/debs:/debs:ro" \
+            termux/termux-docker:${{ matrix.arch }} \
+            bash -c '
+              set -e
+              apt install -y /debs/playit_*_${{ matrix.arch }}.deb
+              command -v playitd playit-cli playit
+              playitd --help | head -5
+              playit-cli --help | head -5
+            '
